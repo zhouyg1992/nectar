@@ -249,11 +249,11 @@ auto_approve = true           # true = --dangerously-skip-permissions
 working_dir = "~/.nectar/workspace"
 timeout = "30m"               # 同时作为 --print-timeout
 max_output_bytes = 2097152
-context_window = 0            # 0 = 未知，卡片底部省略上下文占比
+context_window = 0            # 0 = 根据模型和 ~/.gemini/antigravity-cli/settings.json 自动推导；可手动覆盖
 per_chat_workspace = false
 ```
 
-Nectar 使用 `agy -p --output-format stream-json` 执行任务，并从 `result` 事件读取 `conversation_id`、响应和 token 用量。会话续接使用 `--conversation <id>`。当前不支持 `/steer`。
+Nectar 使用 `agy -p --output-format stream-json` 执行任务，并从 `result` 事件读取 `conversation_id`、响应和 token 用量。未显式配置 `model` 或 `context_window` 时，会自动读取 `~/.gemini/antigravity-cli/settings.json` 并推导内置模型上下文窗口。会话续接使用 `--conversation <id>`。当前不支持 `/steer`。
 
 ## 存储
 

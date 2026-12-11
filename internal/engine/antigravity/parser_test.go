@@ -54,9 +54,31 @@ func TestParseTextStreamAndUsage(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &usage); err != nil {
 		t.Fatal(err)
 	}
-	if usage["context_tokens"] != 10884 || usage["input_tokens"] != 10418 ||
+	if usage["context_tokens"] != 18997 || usage["input_tokens"] != 10418 ||
 		usage["cached_input_tokens"] != 8113 || usage["output_tokens"] != 589 {
 		t.Fatalf("usage = %#v", usage)
+	}
+}
+
+func TestParseUsageIncludesCacheReadAndIgnoresCheckpoint(t *testing.T) {
+	events := parseLines(t,
+		`{"event":"init","conversation_id":"c1","init":{"cwd":"/tmp/project"}}`,
+		`{"event":"step_update","step_update":{"conversation_id":"c1","step_index":4,"state":"DONE","step_type":"agent_response","text_delta":"OK\n","usage":{"input_tokens":2459,"output_tokens":16,"thinking_tokens":14,"cache_read_tokens":13758,"total_tokens":2475}}}`,
+		`{"event":"step_update","step_update":{"conversation_id":"c1","step_index":5,"state":"DONE","step_type":"checkpoint","usage":{"input_tokens":116,"output_tokens":7,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":123}}}`,
+		`{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"OK\n","num_turns":2,"usage":{"input_tokens":18412,"output_tokens":74,"thinking_tokens":70,"cache_read_tokens":13758,"total_tokens":18486}}}`,
+	)
+
+	done := events[len(events)-1]
+	if done.Type != engine.EventDone {
+		t.Fatalf("last event = %#v", done)
+	}
+	var usage map[string]int
+	raw, _ := done.Meta["usage"].(string)
+	if err := json.Unmarshal([]byte(raw), &usage); err != nil {
+		t.Fatal(err)
+	}
+	if usage["context_tokens"] != 16233 {
+		t.Fatalf("context_tokens = %d, want 16233 (usage=%#v)", usage["context_tokens"], usage)
 	}
 }
 

@@ -249,11 +249,11 @@ auto_approve = true           # true = --dangerously-skip-permissions
 working_dir = "~/.nectar/workspace"
 timeout = "30m"               # also passed as --print-timeout
 max_output_bytes = 2097152
-context_window = 0            # 0 = unknown; footer omits context usage
+context_window = 0            # 0 = auto-detect from model / ~/.gemini/antigravity-cli/settings.json; set to override
 per_chat_workspace = false
 ```
 
-Nectar runs `agy -p --output-format stream-json` and reads `conversation_id`, response text, and token usage from the `result` event. Sessions resume with `--conversation <id>`. Steering is not supported yet.
+Nectar runs `agy -p --output-format stream-json` and reads `conversation_id`, response text, and token usage from the `result` event. When `model` or `context_window` is unset, it reads `~/.gemini/antigravity-cli/settings.json` and infers built-in model context windows automatically. Sessions resume with `--conversation <id>`. Steering is not supported yet.
 
 ## Storage
 

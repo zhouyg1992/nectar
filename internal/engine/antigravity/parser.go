@@ -82,10 +82,11 @@ func (u *rawUsage) contextTotal() int {
 	if u == nil {
 		return 0
 	}
-	if u.TotalTokens > 0 {
+	sum := u.InputTokens + u.CacheReadTokens + u.OutputTokens
+	if u.TotalTokens > sum {
 		return u.TotalTokens
 	}
-	return u.InputTokens + u.OutputTokens
+	return sum
 }
 
 // Parse translates Antigravity stream-json events into engine events.
@@ -134,7 +135,7 @@ func Parse(r io.Reader, emit func(engine.Event), maxOutputBytes int) error {
 			}
 			step := event.StepUpdate
 			emitSession(step.ConversationID)
-			if step.Usage != nil && !step.Usage.empty() {
+			if step.StepType != "checkpoint" && step.Usage != nil && !step.Usage.empty() {
 				lastStepUsage = step.Usage
 			}
 			if step.StepType == "agent_response" && step.TextDelta != "" {

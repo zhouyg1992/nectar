@@ -91,7 +91,7 @@ effort = "high"
 auto_approve = true
 ```
 
-If the service environment cannot find `agy`, set `[antigravity].path` to an absolute path. When unauthenticated the CLI reports `authentication required`; run `agy` once as the same OS user that runs Nectar and complete the sign-in.
+If the service environment cannot find `agy`, set `[antigravity].path` to an absolute path. When `model` or `context_window` is unset, Nectar reads `~/.gemini/antigravity-cli/settings.json` for the default model and any custom model `maxTokens`, and infers built-in model context windows automatically. When unauthenticated the CLI reports `authentication required`; run `agy` once as the same OS user that runs Nectar and complete the sign-in.
 
 ## Cursor Agent CLI
 

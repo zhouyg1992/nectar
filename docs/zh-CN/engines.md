@@ -91,7 +91,7 @@ effort = "high"
 auto_approve = true
 ```
 
-如果服务环境找不到 `agy`，把 `[antigravity].path` 设置为绝对路径。未登录时 CLI 会报 `authentication required`，用运行 Nectar 的同一系统用户先执行一次 `agy` 登录。
+如果服务环境找不到 `agy`，把 `[antigravity].path` 设置为绝对路径。未显式配置 `model` 或 `context_window` 时，Nectar 会自动读取 `~/.gemini/antigravity-cli/settings.json` 中的默认模型和自定义模型 `maxTokens`，并按内置模型推导上下文窗口。未登录时 CLI 会报 `authentication required`，用运行 Nectar 的同一系统用户先执行一次 `agy` 登录。
 
 ## Cursor Agent CLI
 

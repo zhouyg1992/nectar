@@ -225,7 +225,8 @@ working_dir = "~/.nectar/workspace"
 timeout = "30m"
 # Maximum captured stdout bytes. Default: 2 MiB.
 max_output_bytes = 2097152
-# Context window used for the card footer. 0 = unknown/omit context usage.
+# Context window used for the card footer. 0 = auto-detect from model /
+# ~/.gemini/antigravity-cli/settings.json; set an explicit value to override.
 context_window = 0
 # true = create a separate subdirectory per chat under working_dir.
 per_chat_workspace = false

@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -79,6 +81,55 @@ func TestSetupPiEngine(t *testing.T) {
 	}
 	if setup.adapter.Name() != "pi" {
 		t.Fatalf("adapter name = %q", setup.adapter.Name())
+	}
+}
+
+func TestSetupAntigravityEngine(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("ANTIGRAVITY_CLI_HOME", home)
+	if err := os.WriteFile(
+		filepath.Join(home, "settings.json"),
+		[]byte(`{"model":"Gemini 4 Neon (High)"}`),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := config.Config{
+		Bot: config.BotConfig{Engine: "antigravity"},
+		Antigravity: config.AntigravityConfig{
+			Path:           "agy",
+			Effort:         "high",
+			WorkingDir:     "/tmp/nectar-antigravity",
+			Timeout:        "10m",
+			MaxOutputBytes: 4096,
+		},
+	}
+	setup, err := setupEngine(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if setup.adapter == nil || setup.adapter.Name() != "antigravity" {
+		t.Fatalf("adapter = %#v", setup.adapter)
+	}
+	if setup.name != "antigravity" || setup.model != "Gemini 4 Neon (High)" {
+		t.Fatalf("setup = %#v", setup)
+	}
+	if setup.contextWindow != 524288 {
+		t.Fatalf("contextWindow = %d, want 524288", setup.contextWindow)
+	}
+	if setup.options.Model != "" {
+		t.Fatalf("options.Model = %q, want empty when config model is unset", setup.options.Model)
+	}
+
+	cfg.Antigravity.Model = "gemini-4-carbon-high"
+	cfg.Antigravity.ContextWindow = 250000
+	setupOverride, err := setupEngine(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if setupOverride.model != "gemini-4-carbon-high" || setupOverride.contextWindow != 250000 || setupOverride.options.Model != "gemini-4-carbon-high" {
+		t.Fatalf("override setup = %#v", setupOverride)
 	}
 }
 

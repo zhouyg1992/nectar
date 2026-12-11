@@ -899,7 +899,7 @@ func setupEngineByName(cfg config.Config, name string) (engineSetup, error) {
 		if err != nil {
 			return engineSetup{}, err
 		}
-		model := strings.TrimSpace(cfg.Antigravity.Model)
+		model := antigravity.ResolveModel(cfg.Antigravity.Model)
 		if model == "" {
 			model = "antigravity"
 		}
@@ -925,7 +925,7 @@ func setupEngineByName(cfg config.Config, name string) (engineSetup, error) {
 			},
 			name:             "antigravity",
 			model:            model,
-			contextWindow:    cfg.Antigravity.ContextWindow,
+			contextWindow:    antigravity.ResolveContextWindow(cfg.Antigravity.Model, cfg.Antigravity.ContextWindow),
 			workspaceDir:     cfg.Antigravity.WorkingDir,
 			perChatWorkspace: cfg.Antigravity.PerChatWorkspace,
 		}, nil
