@@ -91,7 +91,7 @@ effort = "high"
 auto_approve = true
 ```
 
-如果服务环境找不到 `agy`，把 `[antigravity].path` 设置为绝对路径。未显式配置 `model` 或 `context_window` 时，Nectar 会自动读取 `~/.gemini/antigravity-cli/settings.json` 中的默认模型和自定义模型 `maxTokens`，并按内置模型推导上下文窗口。未登录时 CLI 会报 `authentication required`，用运行 Nectar 的同一系统用户先执行一次 `agy` 登录。
+如果服务环境找不到 `agy`，把 `[antigravity].path` 设置为绝对路径。未显式配置 `model` 或 `context_window` 时，Nectar 会自动读取 `~/.gemini/antigravity-cli/settings.json` 中的默认模型和自定义模型 `maxTokens`，并按内置模型推导上下文窗口。Nectar 还会通过 `agy usage --json` 异步缓存账户额度，在卡片页脚、`/status` 中展示当前模型所属分组的 5 小时与周额度（含重置倒计时），并可通过 `/usage`（或 `/quota`）实时查看完整分组额度。未登录时 CLI 会报 `authentication required`，用运行 Nectar 的同一系统用户先执行一次 `agy` 登录。
 
 ## Cursor Agent CLI
 

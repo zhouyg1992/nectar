@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Added Antigravity CLI (`agy`) 5-hour and weekly quota reporting: asynchronously caches `agy usage --json`, displays remaining quota and reset countdowns in card footers and `/status`, and adds `/usage` (alias `/quota`) for live multi-group quota lookup
+
 ## v0.11.0 — 2026-12-11
 
 ### Added
