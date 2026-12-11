@@ -1,5 +1,9 @@
 # 路线图与待实现
 
+## v0.11.1 已完成
+
+- Antigravity CLI（`agy`）接入 5 小时与周额度展示（含重置倒计时）：默认显示在卡片页脚和 `/status`，并新增 `/usage`（别名 `/quota`）实时查看全部分组额度
+
 ## v0.11.0 已完成
 
 - 新增 Antigravity CLI（`agy`）引擎适配器，支持 headless `stream-json` 流式输出、`--conversation` 续接、从 `settings.json` 自动解析模型与上下文窗口，以及 `[antigravity]` 配置段

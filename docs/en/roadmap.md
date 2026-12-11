@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.11.1 complete
+
+- Antigravity CLI (`agy`) 5-hour and weekly quota display with reset countdowns in card footers and `/status`, plus `/usage` (alias `/quota`) for live multi-group quota lookup
+
 ## v0.11.0 complete
 
 - Antigravity CLI (`agy`) engine adapter with headless `stream-json` streaming, `--conversation` resume, automatic model/context-window resolution from `settings.json`, and `[antigravity]` config support

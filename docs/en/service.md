@@ -67,7 +67,7 @@ nectar service uninstall
 ```bash
 nectar update
 nectar update --check
-nectar update --version v0.11.0
+nectar update --version v0.11.1
 nectar update --no-restart
 ```
 
