@@ -1,5 +1,10 @@
 # Roadmap
 
+## v0.11.0 complete
+
+- Antigravity CLI (`agy`) engine adapter with headless `stream-json` streaming, `--conversation` resume, automatic model/context-window resolution from `settings.json`, and `[antigravity]` config support
+- Precision-first memory candidate extraction: `rule_extract` defaults to off, near-duplicate candidates merge automatically, and unreviewed candidates archive after 14 days
+
 ## v0.10.7 complete
 
 - Completion feedback now sends a separate `✅ Finished` message, giving Feishu card updates a visible completion notification and removing the message reaction permission dependency

@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.11.0 — 2026-12-11
 
 ### Added
 
-- Added the Antigravity CLI (`agy`) engine: runs with `-p --output-format stream-json`, resumes with `--conversation`, and supports model, effort, agent, mode, sandbox, auto-approve, and token usage display; new `[antigravity]` config section and `ANTIGRAVITY_PATH`
+- Added the Antigravity CLI (`agy`) engine: runs with `-p --output-format stream-json`, resumes with `--conversation`, supports model, effort, agent, mode, sandbox, auto-approve, token usage display, and automatic model/context-window resolution from `~/.gemini/antigravity-cli/settings.json`; new `[antigravity]` config section and `ANTIGRAVITY_PATH`
 
 ### Changed
 

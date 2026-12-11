@@ -1,5 +1,10 @@
 # 路线图与待实现
 
+## v0.11.0 已完成
+
+- 新增 Antigravity CLI（`agy`）引擎适配器，支持 headless `stream-json` 流式输出、`--conversation` 续接、从 `settings.json` 自动解析模型与上下文窗口，以及 `[antigravity]` 配置段
+- 记忆自动候选改为精度优先：`rule_extract` 默认关闭、同 scope 近似候选自动合并，未审核候选 14 天后自动归档
+
 ## v0.10.7 已完成
 
 - 完成提示改为单独发送 `✅ Finished` 消息，飞书卡片更新后也有明确的完成通知，并移除消息表情权限依赖
