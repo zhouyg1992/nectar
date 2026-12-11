@@ -291,6 +291,7 @@ nectar uninstall [--config PATH] [--binary PATH] [--purge-data] [--force-worktre
 | `/archive [id]` | Archive a session; the next message starts a new one if it was active |
 | `/unarchive <id\|name>` | Restore an archived session |
 | `/status` | Show the current engine, model, and session |
+| `/usage`, `/quota` | Show account 5-hour and weekly quota remaining and reset time (for supported engines) |
 | `/about`, `/whoami` | Show the Nectar version, platform, underlying engine, and model |
 | `/stop` | Cancel the current run |
 | `/steer <text>`, `/append <text>`, `/ps <text>`, `/btw <text>` | Insert text into a running turn; requires engine support |
@@ -314,7 +315,7 @@ are shown by `/list all` with an `archived:` prefix. `/rename`, `/archive`, and
 `/unarchive` manage the list.
 
 In group chats, `/new`, `/list`, `/switch`, `/current`, `/rename`, `/archive`,
-`/unarchive`, `/status`, and `/stop` require a user in `bot.admin_users`.
+`/unarchive`, `/status`, `/usage`, `/quota`, and `/stop` require a user in `bot.admin_users`.
 Direct chats keep the normal single-user behavior.
 
 Sessions are persisted in `~/.nectar/sessions.json`. Version 1 files are

@@ -350,6 +350,9 @@ func (r *Router) Handle(msg platform.Message) {
 			}
 			r.sendCommandResult(msg, platform.CardInfo, "🌿 Session Status", r.status(key))
 			return
+		case "/usage", "/quota":
+			r.handleUsageCommand(msg)
+			return
 		case "/about", "/whoami":
 			r.sendCommandResult(msg, platform.CardInfo, "🍯 About Nectar", r.aboutText())
 			return
@@ -517,7 +520,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: cardFooter(modelName, 0, nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, 0, nil, r.cfg.ContextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -574,7 +577,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: cardFooter(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -598,7 +601,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: cardFooter(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -613,7 +616,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 					Status: platform.CardError,
 					Title:  cardTitleFailed,
 					Body:   answer,
-					Footer: cardFooter(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+					Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
 				}, answer)
 				return errors.Join(ctxErr, finishErr)
 			}
@@ -636,7 +639,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: cardFooter(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -704,7 +707,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardFinalizing,
 			Title:  cardTitleComplete,
 			Body:   answerText(),
-			Footer: cardFooter(modelName, time.Since(startedAt), usage, contextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), usage, contextWindow),
 		}
 		if err := r.platform.Update(r.ctx, cardID, reply); err != nil {
 			r.logger.Debug("update finalizing card failed", "error", err)
@@ -727,7 +730,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Title:    cardTitleWorking,
 			Activity: activity,
 			Body:     body,
-			Footer:   cardFooter(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer:   r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
 		}
 		if err := r.platform.Update(r.ctx, cardID, platform.Reply{
 			ChatID:   msg.ChatID,
@@ -833,16 +836,17 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: cardFooter(modelName, elapsed, usage, contextWindow),
+			Footer: r.footer(modelName, elapsed, usage, contextWindow),
 		}, answer)
 	} else {
 		finishErr = r.finish(msg, cardID, &platform.Card{
 			Status: platform.CardComplete,
 			Title:  cardTitleComplete,
 			Body:   answer,
-			Footer: cardFooter(modelName, elapsed, usage, contextWindow),
+			Footer: r.footer(modelName, elapsed, usage, contextWindow),
 		}, answer)
 	}
+	r.triggerQuotaRefresh()
 	var mediaErr error
 	if mediaErr = r.sendOutboundMedia(msg, outboundMedia); mediaErr != nil {
 		r.logger.Error("send outbound media failed", "chat", msg.ChatID, "error", mediaErr)
@@ -937,10 +941,14 @@ func (r *Router) stop(key SessionKey, msg platform.Message) {
 }
 
 func (r *Router) status(key SessionKey) string {
+	r.triggerQuotaRefresh()
 	session, ok := r.sessions.Active(key)
 	rows := [][2]string{
 		{"Engine", r.engine.Name()},
 		{"Model", r.resolvedModel()},
+	}
+	if quotaLine := r.cachedQuotaSummary(r.resolvedModel()); quotaLine != "" {
+		rows = append(rows, [2]string{"Quota", quotaLine})
 	}
 	if r.supportsSteer() {
 		rows = append(rows, [2]string{"Steer", "supported"})
@@ -1225,15 +1233,7 @@ func metaInt(meta map[string]any, key string) int {
 }
 
 func cardFooter(model string, elapsed time.Duration, usage *tokenUsage, contextWindow int) string {
-	model = displayModelName(model)
-	parts := make([]string, 0, 3)
-	if usage != nil {
-		if line := formatContextUsage(usage, contextWindow); line != "" {
-			parts = append(parts, "ctx: "+line)
-		}
-	}
-	parts = append(parts, model, fmt.Sprintf("%.1fs", elapsed.Seconds()))
-	return strings.Join(parts, " · ")
+	return cardFooterWithQuota(model, elapsed, usage, contextWindow, "")
 }
 
 func formatContextUsage(usage *tokenUsage, contextWindow int) string {
@@ -1353,6 +1353,7 @@ func helpCardBody(engineName string) string {
 		"- `/archive [id]` — Archive a session\n" +
 		"- `/unarchive <id|name>` — Restore an archived session\n" +
 		"- `/status` — Show engine, model, and session\n" +
+		"- `/usage` — Show account quota usage (alias: `/quota`)\n" +
 		"- `/about` — Show what Nectar is and what it is running on\n" +
 		"- `/stop` — Stop the current task\n" +
 		"- `/steer <text>` — Insert text into the running task (aliases: `/append`, `/ps`, `/btw`)\n" +
@@ -1375,6 +1376,7 @@ func helpText(engineName string) string {
 /archive ID|NAME Archive a session
 /unarchive ID|NAME Restore an archived session
 /status          Show engine, model, and session
+/usage, /quota   Show account quota usage
 /about, /whoami  Show what Nectar is and what it is running on
 /stop            Stop the current task
 /steer TEXT      Insert text into the running task

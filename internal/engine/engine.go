@@ -123,3 +123,35 @@ type Steerer interface {
 type SteerCapability interface {
 	SupportsSteer() bool
 }
+
+// QuotaBucket represents one remaining quota window (such as 5h or weekly)
+// within a model group.
+type QuotaBucket struct {
+	ID                string
+	Name              string
+	Window            string
+	RemainingFraction float64
+	ResetTime         time.Time
+}
+
+// QuotaGroup represents a group of models sharing quota buckets.
+type QuotaGroup struct {
+	Name        string
+	Description string
+	Buckets     []QuotaBucket
+}
+
+// QuotaSnapshot captures a point-in-time account quota reading.
+type QuotaSnapshot struct {
+	Groups    []QuotaGroup
+	FetchedAt time.Time
+}
+
+// QuotaProvider is an optional capability for engines that can report
+// remaining account quota and refresh it asynchronously.
+type QuotaProvider interface {
+	CachedQuota() (QuotaSnapshot, bool)
+	FetchQuota(ctx context.Context) (QuotaSnapshot, error)
+	TriggerQuotaRefresh(ctx context.Context)
+	QuotaGroupForModel(snapshot QuotaSnapshot, model string) (QuotaGroup, bool)
+}

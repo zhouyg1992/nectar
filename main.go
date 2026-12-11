@@ -289,6 +289,9 @@ func (b *botRuntime) run(ctx context.Context) error {
 	if len(b.cfg.Bot.AdminUsers) == 0 && len(b.cfg.Bot.AllowedChats) == 0 {
 		b.logger.Warn("no user/chat allowlist configured; anyone who can reach the bot may run the configured agent")
 	}
+	if provider, ok := b.setup.adapter.(engine.QuotaProvider); ok {
+		provider.TriggerQuotaRefresh(ctx)
+	}
 	return b.platform.Start(ctx, b.router.Handle)
 }
 
@@ -604,6 +607,9 @@ func runLegacyBot(configPath string) error {
 	}
 	if len(cfg.Bot.AdminUsers) == 0 && len(cfg.Bot.AllowedChats) == 0 {
 		logger.Warn("no user/chat allowlist configured; anyone who can reach the bot may run the configured agent")
+	}
+	if provider, ok := setup.adapter.(engine.QuotaProvider); ok {
+		provider.TriggerQuotaRefresh(ctx)
 	}
 
 	errCh := make(chan error, 1)

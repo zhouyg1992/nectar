@@ -277,6 +277,7 @@ nectar uninstall [--config PATH] [--binary PATH] [--purge-data] [--force-worktre
 | `/archive [id]` | 归档会话；如果归档的是当前会话，下一条消息会新建会话 |
 | `/unarchive <id\|name>` | 恢复已归档会话 |
 | `/status` | 查看当前引擎、模型和会话 |
+| `/usage`、`/quota` | 查看账户 5 小时与周额度剩余及重置时间（支持该能力的引擎） |
 | `/about`、`/whoami` | 查看 Nectar 版本、平台、底层引擎和模型 |
 | `/stop` | 中断当前任务 |
 | `/steer <text>`、`/append <text>`、`/ps <text>`、`/btw <text>` | 向正在运行的任务插入补充信息；需要支持 steer 的引擎 |
@@ -291,7 +292,7 @@ nectar uninstall [--config PATH] [--binary PATH] [--purge-data] [--force-worktre
 
 Nectar 按聊天、话题和引擎维护会话列表。`/new` 会新建一个当前会话，但不会删除旧会话。`/list` 显示最近的会话、短 ID、引擎、上下文占用和最后活动时间。可以用 `/switch <id>`、`/switch #2` 或 `/switch <name>` 切换当前会话；数字快捷方式只统计未归档会话，已归档会话在 `/list all` 中以 `archived:` 前缀显示。`/rename`、`/archive` 和 `/unarchive` 用于管理列表。
 
-群聊里的 `/new`、`/list`、`/switch`、`/current`、`/rename`、`/archive`、`/unarchive`、`/status`、`/stop` 和插话命令仅限 `bot.admin_users`；单聊保持单人使用行为。
+群聊里的 `/new`、`/list`、`/switch`、`/current`、`/rename`、`/archive`、`/unarchive`、`/status`、`/usage`、`/quota`、`/stop` 和插话命令仅限 `bot.admin_users`；单聊保持单人使用行为。
 
 插话只对显式命令生效，普通消息在任务运行中仍然进入队列。Codex、Claude Code、Pi 和 OpenCode 默认使用支持插话的 transport；只有显式把 Codex 切回 `exec`、Claude 切回 `print`、Pi 切回 `json`，或在没有 `server_url` 时把 OpenCode 设为 `standalone = true`，才会失去插话能力。Cursor 等暂不支持的引擎会直接提示，不会静默改为排队。
 

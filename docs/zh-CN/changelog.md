@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 新增
+
+- Antigravity CLI（`agy`）接入 5 小时与周额度展示：通过 `agy usage --json` 后台异步缓存，在卡片页脚和 `/status` 中显示剩余比例与重置倒计时，并新增 `/usage`（别名 `/quota`）实时查看全部模型分组额度
+
 ## v0.11.0 — 2026-12-11
 
 ### 新增

@@ -35,6 +35,13 @@ type Adapter struct {
 
 	mu      sync.Mutex
 	running map[string]context.CancelFunc
+
+	quotaMu         sync.Mutex
+	quotaCache      engine.QuotaSnapshot
+	hasQuotaCache   bool
+	quotaRefreshing bool
+	quotaTTL        time.Duration
+	quotaTimeout    time.Duration
 }
 
 func NewAdapter(cfg Config) *Adapter {
@@ -44,7 +51,12 @@ func NewAdapter(cfg Config) *Adapter {
 	if cfg.MaxOutputBytes <= 0 {
 		cfg.MaxOutputBytes = defaultMaxOutputBytes
 	}
-	return &Adapter{cfg: cfg, running: make(map[string]context.CancelFunc)}
+	return &Adapter{
+		cfg:          cfg,
+		running:      make(map[string]context.CancelFunc),
+		quotaTTL:     defaultQuotaTTL,
+		quotaTimeout: defaultQuotaTimeout,
+	}
 }
 
 func (a *Adapter) Name() string { return "antigravity" }
@@ -314,4 +326,7 @@ func (l *limitedWriter) Write(p []byte) (int, error) {
 	return l.w.Write(p)
 }
 
-var _ engine.EngineAdapter = (*Adapter)(nil)
+var (
+	_ engine.EngineAdapter = (*Adapter)(nil)
+	_ engine.QuotaProvider = (*Adapter)(nil)
+)
