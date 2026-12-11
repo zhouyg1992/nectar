@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 新增
+
+- 新增 Antigravity CLI（`agy`）引擎：使用 `-p --output-format stream-json` 流式执行，`--conversation` 续接会话，支持模型、effort、agent、mode、sandbox、自动批准和 token 用量展示；新增 `[antigravity]` 配置段与 `ANTIGRAVITY_PATH`
+
 ### 变更
 
 - 记忆自动候选改为精度优先：`rule_extract` 默认关闭，开启后只提取显式的“记住/以后/请始终/别再”类语句；问句、清单、验收条件和一次性任务不再进入待审核
