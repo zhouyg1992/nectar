@@ -458,3 +458,45 @@ func TestSessionStoreSanitizesExplicitName(t *testing.T) {
 		t.Fatalf("explicit session name still contains markup: %q", session.Name)
 	}
 }
+
+func TestPersistentSessionStoreModelAndEffortRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sessions.json")
+	store, err := NewPersistentSessionStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := SessionKey{Channel: "feishu", ChatID: "c1", AgentID: "antigravity"}
+	session, err := store.Create(key, "model test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetModel(session.ID, "  gemini-4-carbon-high  "); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetEffort(session.ID, " xhigh "); err != nil {
+		t.Fatal(err)
+	}
+
+	reloaded, err := NewPersistentSessionStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := reloaded.GetSession(session.ID)
+	if !ok {
+		t.Fatalf("missing reloaded session %q", session.ID)
+	}
+	if got.Model != "gemini-4-carbon-high" || got.Effort != "xhigh" {
+		t.Fatalf("reloaded model=%q effort=%q", got.Model, got.Effort)
+	}
+
+	if err := reloaded.SetModel(session.ID, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := reloaded.SetEffort(session.ID, ""); err != nil {
+		t.Fatal(err)
+	}
+	cleared, _ := reloaded.GetSession(session.ID)
+	if cleared.Model != "" || cleared.Effort != "" {
+		t.Fatalf("expected cleared overrides, got model=%q effort=%q", cleared.Model, cleared.Effort)
+	}
+}

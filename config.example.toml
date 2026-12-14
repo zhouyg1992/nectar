@@ -155,6 +155,8 @@ backend = "stream-json"
 # model = "claude-sonnet-4-5"
 # Fallback model used when the primary model is unavailable.
 # fallback_model = "claude-haiku-4-5"
+# Reasoning effort: low | medium | high | xhigh | max. Empty = Claude default.
+# effort = "high"
 # Permission mode: acceptEdits | plan | bypassPermissions | manual | dontAsk | auto.
 # permission_mode = "acceptEdits"
 # Base workspace for agent runs. Default: ~/.nectar/workspace.
@@ -208,7 +210,7 @@ per_chat_workspace = false
 path = "agy"
 # Model slug passed as --model. Empty = Antigravity default.
 # model = "gemini-4-carbon-high"
-# Reasoning effort: low | medium | high | xhigh | max. Empty = model default.
+# Reasoning effort: none | low | medium | high | xhigh | max. Empty = model default.
 # effort = "high"
 # Agent name passed as --agent. Empty = default agent.
 # agent = "reviewer"

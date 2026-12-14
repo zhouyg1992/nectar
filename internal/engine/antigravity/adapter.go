@@ -42,6 +42,12 @@ type Adapter struct {
 	quotaRefreshing bool
 	quotaTTL        time.Duration
 	quotaTimeout    time.Duration
+
+	modelsMu        sync.Mutex
+	modelsCache     []engine.ModelInfo
+	modelsFetchedAt time.Time
+	modelsTTL       time.Duration
+	modelsTimeout   time.Duration
 }
 
 func NewAdapter(cfg Config) *Adapter {
@@ -52,10 +58,12 @@ func NewAdapter(cfg Config) *Adapter {
 		cfg.MaxOutputBytes = defaultMaxOutputBytes
 	}
 	return &Adapter{
-		cfg:          cfg,
-		running:      make(map[string]context.CancelFunc),
-		quotaTTL:     defaultQuotaTTL,
-		quotaTimeout: defaultQuotaTimeout,
+		cfg:           cfg,
+		running:       make(map[string]context.CancelFunc),
+		quotaTTL:      defaultQuotaTTL,
+		quotaTimeout:  defaultQuotaTimeout,
+		modelsTTL:     defaultModelsTTL,
+		modelsTimeout: defaultModelsTimeout,
 	}
 }
 
@@ -327,6 +335,9 @@ func (l *limitedWriter) Write(p []byte) (int, error) {
 }
 
 var (
-	_ engine.EngineAdapter = (*Adapter)(nil)
-	_ engine.QuotaProvider = (*Adapter)(nil)
+	_ engine.EngineAdapter         = (*Adapter)(nil)
+	_ engine.QuotaProvider         = (*Adapter)(nil)
+	_ engine.ModelProvider         = (*Adapter)(nil)
+	_ engine.EffortProvider        = (*Adapter)(nil)
+	_ engine.ContextWindowResolver = (*Adapter)(nil)
 )

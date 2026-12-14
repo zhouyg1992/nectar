@@ -155,3 +155,29 @@ type QuotaProvider interface {
 	TriggerQuotaRefresh(ctx context.Context)
 	QuotaGroupForModel(snapshot QuotaSnapshot, model string) (QuotaGroup, bool)
 }
+
+// ModelInfo describes one selectable model exposed by an engine.
+type ModelInfo struct {
+	ID          string
+	DisplayName string
+	Description string
+	IsDefault   bool
+}
+
+// ModelProvider is an optional capability for engines that can enumerate
+// selectable models.
+type ModelProvider interface {
+	ListModels(ctx context.Context) ([]ModelInfo, error)
+}
+
+// EffortProvider is an optional capability for engines that support configuring
+// standalone reasoning effort / thinking levels per turn.
+type EffortProvider interface {
+	SupportedEfforts() []string
+}
+
+// ContextWindowResolver is an optional capability for engines that can resolve
+// the context window size for a given model identifier.
+type ContextWindowResolver interface {
+	ResolveContextWindow(model string) int
+}

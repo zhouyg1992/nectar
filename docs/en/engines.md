@@ -69,7 +69,7 @@ backend = "stream-json"
 
 That mode uses `--input-format stream-json` to keep the process alive; `/steer` appends a user message to the same process. Set `backend = "print"` explicitly to use the old one-shot mode, which does not support steering.
 
-`auto_approve = true` maps to `--dangerously-skip-permissions` for unattended bot use. When disabled, Nectar passes `permission_mode` instead.
+`auto_approve = true` maps to `--dangerously-skip-permissions` for unattended bot use. When disabled, Nectar passes `permission_mode` instead. You can also set `[claude].effort` (`low | medium | high | xhigh | max`) or adjust effort and model per session with `/effort` and `/model`.
 
 ## Antigravity CLI
 

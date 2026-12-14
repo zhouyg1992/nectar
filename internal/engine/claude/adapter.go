@@ -22,6 +22,7 @@ type Config struct {
 	Executable     string
 	Model          string
 	FallbackModel  string
+	Effort         string
 	PermissionMode string
 	WorkingDir     string
 	Timeout        time.Duration
@@ -182,6 +183,7 @@ func (a *Adapter) run(parent context.Context, sessionID, prompt string, opts eng
 func (a *Adapter) buildArgs(sessionID string, opts engine.EngineOptions) []string {
 	model := firstNonEmpty(opts.Model, a.cfg.Model)
 	fallback := strings.TrimSpace(a.cfg.FallbackModel)
+	effort := firstNonEmpty(opts.Effort, a.cfg.Effort)
 
 	args := []string{"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"}
 	if a.cfg.AutoApprove {
@@ -194,6 +196,9 @@ func (a *Adapter) buildArgs(sessionID string, opts engine.EngineOptions) []strin
 	}
 	if fallback != "" {
 		args = append(args, "--fallback-model", fallback)
+	}
+	if effort != "" {
+		args = append(args, "--effort", effort)
 	}
 	if a.cfg.MaxTurns > 0 {
 		args = append(args, "--max-turns", strconv.Itoa(a.cfg.MaxTurns))

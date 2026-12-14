@@ -838,6 +838,7 @@ func setupEngineByName(cfg config.Config, name string) (engineSetup, error) {
 			Executable:     cfg.Claude.Path,
 			Model:          cfg.Claude.Model,
 			FallbackModel:  cfg.Claude.FallbackModel,
+			Effort:         cfg.Claude.Effort,
 			PermissionMode: cfg.Claude.PermissionMode,
 			WorkingDir:     cfg.Claude.WorkingDir,
 			Timeout:        timeout,
@@ -853,6 +854,7 @@ func setupEngineByName(cfg config.Config, name string) (engineSetup, error) {
 			adapter: adapter,
 			options: engine.EngineOptions{
 				Model:          cfg.Claude.Model,
+				Effort:         cfg.Claude.Effort,
 				WorkingDir:     cfg.Claude.WorkingDir,
 				Timeout:        timeout,
 				MaxOutputBytes: cfg.Claude.MaxOutputBytes,
@@ -890,6 +892,7 @@ func setupEngineByName(cfg config.Config, name string) (engineSetup, error) {
 			adapter: adapter,
 			options: engine.EngineOptions{
 				Model:          cfg.Pi.Model,
+				Effort:         cfg.Pi.Thinking,
 				WorkingDir:     cfg.Pi.WorkingDir,
 				Timeout:        timeout,
 				MaxOutputBytes: cfg.Pi.MaxOutputBytes,

@@ -189,6 +189,7 @@ func (a *StreamAdapter) run(parent context.Context, sessionID, prompt string, op
 
 func (a *StreamAdapter) buildStreamArgs(sessionID string, opts engine.EngineOptions) []string {
 	model := firstNonEmpty(opts.Model, a.cfg.Model)
+	effort := firstNonEmpty(opts.Effort, a.cfg.Effort)
 	args := []string{
 		"-p",
 		"--input-format", "stream-json",
@@ -206,6 +207,9 @@ func (a *StreamAdapter) buildStreamArgs(sessionID string, opts engine.EngineOpti
 	}
 	if fallback := strings.TrimSpace(a.cfg.FallbackModel); fallback != "" {
 		args = append(args, "--fallback-model", fallback)
+	}
+	if effort != "" {
+		args = append(args, "--effort", effort)
 	}
 	if a.cfg.MaxTurns > 0 {
 		args = append(args, "--max-turns", fmt.Sprint(a.cfg.MaxTurns))

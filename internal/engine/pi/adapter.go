@@ -33,6 +33,8 @@ type Adapter struct {
 
 	mu      sync.Mutex
 	running map[string]context.CancelFunc
+
+	models modelCache
 }
 
 func NewAdapter(cfg Config) *Adapter {
@@ -42,7 +44,11 @@ func NewAdapter(cfg Config) *Adapter {
 	if cfg.MaxOutputBytes <= 0 {
 		cfg.MaxOutputBytes = defaultMaxOutputBytes
 	}
-	return &Adapter{cfg: cfg, running: make(map[string]context.CancelFunc)}
+	return &Adapter{
+		cfg:     cfg,
+		running: make(map[string]context.CancelFunc),
+		models:  newModelCache(),
+	}
 }
 
 func (a *Adapter) Name() string { return "pi" }
@@ -180,18 +186,19 @@ func (a *Adapter) run(parent context.Context, sessionID, prompt string, opts eng
 func (a *Adapter) buildArgs(sessionID string, opts engine.EngineOptions) []string {
 	provider := strings.TrimSpace(a.cfg.Provider)
 	model := firstNonEmpty(opts.Model, a.cfg.Model)
+	thinking := firstNonEmpty(opts.Effort, a.cfg.Thinking)
 
 	args := []string{"--mode", "json"}
 	if a.cfg.TrustWorkspace {
 		args = append(args, "--approve")
 	}
-	if provider != "" {
+	if provider != "" && !strings.Contains(model, "/") {
 		args = append(args, "--provider", provider)
 	}
 	if model != "" {
 		args = append(args, "--model", model)
 	}
-	if thinking := strings.TrimSpace(a.cfg.Thinking); thinking != "" {
+	if thinking != "" {
 		args = append(args, "--thinking", thinking)
 	}
 	if sessionID != "" {

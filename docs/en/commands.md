@@ -291,6 +291,8 @@ nectar uninstall [--config PATH] [--binary PATH] [--purge-data] [--force-worktre
 | `/archive [id]` | Archive a session; the next message starts a new one if it was active |
 | `/unarchive <id\|name>` | Restore an archived session |
 | `/status` | Show the current engine, model, and session |
+| `/model [name\|#\|reset]`, `/models` | List available models and switch the active session model (supports `search <keyword>`) |
+| `/effort [level\|reset]`, `/thinking` | Inspect or switch reasoning effort for the active session |
 | `/usage`, `/quota` | Show account 5-hour and weekly quota remaining and reset time (for supported engines) |
 | `/about`, `/whoami` | Show the Nectar version, platform, underlying engine, and model |
 | `/stop` | Cancel the current run |
@@ -315,8 +317,18 @@ are shown by `/list all` with an `archived:` prefix. `/rename`, `/archive`, and
 `/unarchive` manage the list.
 
 In group chats, `/new`, `/list`, `/switch`, `/current`, `/rename`, `/archive`,
-`/unarchive`, `/status`, `/usage`, `/quota`, and `/stop` require a user in `bot.admin_users`.
+`/unarchive`, `/status`, `/model`, `/models`, `/effort`, `/thinking`, `/usage`, `/quota`, and `/stop` require a user in `bot.admin_users`.
 Direct chats keep the normal single-user behavior.
+
+### Model & Reasoning Effort (`/model`, `/effort`)
+
+- `/model` (alias `/models`): shows the active model for the current session and, for supported engines, fetches a numbered model list (`agy models` + custom models for Antigravity, Codex model catalog, Claude aliases, and OpenCode/Cursor/Pi model lists).
+- `/model <name|#>` switches the active session to a model ID/alias or numbered entry (for example `/model 2`).
+- `/model search <keyword>` filters the list by keyword and renumbers the matches.
+- `/model reset` (or `default`) restores the configured/engine default model.
+- `/effort [level|reset]` (alias `/thinking`) sets per-session reasoning effort for Antigravity, Codex, Claude Code, and Pi. OpenCode accepts `#variant` inside `/model`, and Cursor encodes effort variants directly in model IDs.
+
+Overrides are scoped per session (new sessions via `/new` start on defaults, and `/switch` restores each session's choice), persisted in `sessions.json`, and take effect on the next turn if a run is already active.
 
 Sessions are persisted in `~/.nectar/sessions.json`. Version 1 files are
 migrated automatically on startup, and the next write uses the version 2

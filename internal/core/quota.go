@@ -44,7 +44,7 @@ func (r *Router) footer(model string, elapsed time.Duration, usage *tokenUsage, 
 	return cardFooterWithQuota(model, elapsed, usage, contextWindow, r.cachedQuotaSummary(model))
 }
 
-func (r *Router) handleUsageCommand(msg platform.Message) {
+func (r *Router) handleUsageCommand(key SessionKey, msg platform.Message) {
 	if !r.canManageSessions(msg) {
 		r.sendCommandResult(msg, platform.CardError, "⚠️ Admin Only", "Only configured admin users can inspect quota in group chats.")
 		return
@@ -71,10 +71,10 @@ func (r *Router) handleUsageCommand(msg platform.Message) {
 		}
 	}
 
-	go r.fetchAndRenderQuota(msg, provider, cardID)
+	go r.fetchAndRenderQuota(key, msg, provider, cardID)
 }
 
-func (r *Router) fetchAndRenderQuota(msg platform.Message, provider engine.QuotaProvider, cardID string) {
+func (r *Router) fetchAndRenderQuota(key SessionKey, msg platform.Message, provider engine.QuotaProvider, cardID string) {
 	snapshot, err := provider.FetchQuota(r.ctx)
 
 	var card *platform.Card
@@ -93,7 +93,7 @@ func (r *Router) fetchAndRenderQuota(msg platform.Message, provider engine.Quota
 			Status: platform.CardInfo,
 			Title:  "📊 Account Quota",
 			Body:   body,
-			Footer: displayModelName(r.resolvedModel()),
+			Footer: displayModelName(r.resolvedModelForKey(key)),
 		}
 	}
 
