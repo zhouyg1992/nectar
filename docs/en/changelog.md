@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.2 — 2026-12-14
+
+### Added
+
+- Added session-scoped `/model` (alias `/models`) and `/effort` (alias `/thinking`) commands to inspect and switch models and reasoning effort per session without restarting, persisted in `sessions.json`:
+  - `/model` asynchronously lists numbered models across Antigravity (`agy models` + custom models), Codex (model catalog), Claude (built-in aliases), OpenCode, Cursor, and Pi, with `/model search <keyword>`, `/model <#>`/`<name>`, and `/model reset`
+  - `/effort` supports Antigravity, Codex, Claude Code (including `--effort` and `[claude].effort`), and Pi, keeping card context windows, `NECTAR_MODEL`/`NECTAR_EFFORT`, runtime identity prompts, `/status`, and `/current` in sync; `[antigravity].effort` now also accepts `"none"`
+
 ## v0.11.1 — 2026-12-11
 
 ### Added

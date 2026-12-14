@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.2 — 2026-12-14
+
+### 新增
+
+- 新增按会话生效的 `/model`（别名 `/models`）与 `/effort`（别名 `/thinking`）命令，支持无需重启即时切换模型与思考强度并持久化到 `sessions.json`：
+  - `/model` 支持异步获取并展示带编号的候选模型列表（覆盖 Antigravity `agy models` + 自定义模型、Codex 模型目录、Claude 常用别名、OpenCode、Cursor 和 Pi）、`/model search <keyword>` 过滤、`/model <#>`/`<name>` 切换及 `/model reset` 恢复默认
+  - `/effort` 支持 Antigravity、Codex、Claude Code（新增 `--effort` 与 `[claude].effort` 配置）和 Pi，切换模型或思考强度后同步更新卡片页脚上下文窗口、`NECTAR_MODEL`/`NECTAR_EFFORT` 环境变量、身份提示词、`/status` 和 `/current`；`[antigravity].effort` 同时支持 `"none"`
+
 ## v0.11.1 — 2026-12-11
 
 ### 新增

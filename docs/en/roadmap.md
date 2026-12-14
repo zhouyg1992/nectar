@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.11.2 complete
+
+- Session-scoped `/model` (`/models`) and `/effort` (`/thinking`) commands with model discovery, keyword search, numbered selection, dynamic context window resolution across engines, and `sessions.json` persistence
+
 ## v0.11.1 complete
 
 - Antigravity CLI (`agy`) 5-hour and weekly quota display with reset countdowns in card footers and `/status`, plus `/usage` (alias `/quota`) for live multi-group quota lookup
