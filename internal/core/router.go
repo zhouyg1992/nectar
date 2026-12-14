@@ -93,6 +93,9 @@ type Router struct {
 	runMu  sync.Mutex
 	runs   map[string]*sessionRun
 	runSeq atomic.Uint64
+
+	modelMu    sync.Mutex
+	modelLists map[SessionKey][]engine.ModelInfo
 }
 
 func NewRouter(
@@ -157,6 +160,7 @@ func NewRouter(
 		logger:     logger,
 		cfg:        cfg,
 		runs:       make(map[string]*sessionRun),
+		modelLists: make(map[SessionKey][]engine.ModelInfo),
 	}
 }
 
@@ -351,7 +355,7 @@ func (r *Router) Handle(msg platform.Message) {
 			r.sendCommandResult(msg, platform.CardInfo, "🌿 Session Status", r.status(key))
 			return
 		case "/usage", "/quota":
-			r.handleUsageCommand(msg)
+			r.handleUsageCommand(key, msg)
 			return
 		case "/about", "/whoami":
 			r.sendCommandResult(msg, platform.CardInfo, "🍯 About Nectar", r.aboutText())
@@ -370,6 +374,10 @@ func (r *Router) Handle(msg platform.Message) {
 		}
 
 		if r.handleSessionCommand(key, msg, text) {
+			return
+		}
+
+		if r.handleModelCommand(key, msg, text) {
 			return
 		}
 
@@ -488,6 +496,15 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 	projectRoot := sessionWorkspace.ProjectRoot
 
 	opts := r.cfg.EngineOptions
+	if model := strings.TrimSpace(session.Model); model != "" {
+		opts.Model = model
+	}
+	if effort := strings.TrimSpace(session.Effort); effort != "" {
+		opts.Effort = effort
+	}
+	modelName := r.resolvedModelForSession(session)
+	effort := r.resolvedEffortForSession(session)
+	contextWindow := r.contextWindowForSession(session)
 	opts.WorkingDir = workdir
 	opts.Env = map[string]string{
 		"NECTAR_CHANNEL":      key.Channel,
@@ -497,13 +514,16 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 		"NECTAR_AGENT_ID":     key.AgentID,
 		"NECTAR_PRODUCT_NAME": r.cfg.BotName,
 		"NECTAR_VERSION":      r.cfg.Version,
-		"NECTAR_MODEL":        r.resolvedModel(),
+		"NECTAR_MODEL":        modelName,
 		"NECTAR_PLATFORM":     r.platform.Name(),
 		"NECTAR_DATA_DIR":     r.cfg.DataDir,
 		"NECTAR_API_SOCKET":   r.cfg.APISocket,
 		"NECTAR_WORKING_DIR":  workdir,
 		"NECTAR_PROJECT_ROOT": projectRoot,
 		"NECTAR_WORKSPACE":    string(sessionWorkspace.Mode),
+	}
+	if effort != "" {
+		opts.Env["NECTAR_EFFORT"] = effort
 	}
 	if executable, execErr := os.Executable(); execErr == nil {
 		opts.Env["NECTAR_CLI"] = executable
@@ -512,7 +532,6 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 		opts.Env["NECTAR_THREAD_ID"] = key.ThreadID
 	}
 	startedAt := time.Now()
-	modelName := r.resolvedModel()
 	outbox, err := ensureOutboundDir(workdir)
 	if err != nil {
 		answer := "❌ Failed to prepare outbound media dir: " + err.Error()
@@ -520,7 +539,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: r.footer(modelName, 0, nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, 0, nil, contextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -577,7 +596,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), nil, contextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -587,7 +606,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 		lessonPrompt = defaultAttachmentPrompt(attachments)
 	}
 	prompt = buildAttachmentPrompt(prompt, attachments)
-	prompt = r.withIdentity(prompt, workdir)
+	prompt = r.withIdentity(prompt, workdir, modelName)
 	opts.Attachments = attachments
 
 	engineSessionID := session.EngineSessionID
@@ -601,7 +620,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), nil, contextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -616,7 +635,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 					Status: platform.CardError,
 					Title:  cardTitleFailed,
 					Body:   answer,
-					Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+					Footer: r.footer(modelName, time.Since(startedAt), nil, contextWindow),
 				}, answer)
 				return errors.Join(ctxErr, finishErr)
 			}
@@ -639,7 +658,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Status: platform.CardError,
 			Title:  cardTitleFailed,
 			Body:   answer,
-			Footer: r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer: r.footer(modelName, time.Since(startedAt), nil, contextWindow),
 		}, answer)
 		return errors.Join(err, finishErr)
 	}
@@ -651,7 +670,6 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 	var errTexts []string
 	var toolErrors []string
 	var usage *tokenUsage
-	contextWindow := r.cfg.ContextWindow
 	toolCount := 0
 	displayBody := ""
 	sawReasoning := false
@@ -730,7 +748,7 @@ func (r *Router) execute(ctx context.Context, key SessionKey, sessionID, runID s
 			Title:    cardTitleWorking,
 			Activity: activity,
 			Body:     body,
-			Footer:   r.footer(modelName, time.Since(startedAt), nil, r.cfg.ContextWindow),
+			Footer:   r.footer(modelName, time.Since(startedAt), nil, contextWindow),
 		}
 		if err := r.platform.Update(r.ctx, cardID, platform.Reply{
 			ChatID:   msg.ChatID,
@@ -943,11 +961,15 @@ func (r *Router) stop(key SessionKey, msg platform.Message) {
 func (r *Router) status(key SessionKey) string {
 	r.triggerQuotaRefresh()
 	session, ok := r.sessions.Active(key)
+	modelName := r.resolvedModelForKey(key)
 	rows := [][2]string{
 		{"Engine", r.engine.Name()},
-		{"Model", r.resolvedModel()},
+		{"Model", modelName},
 	}
-	if quotaLine := r.cachedQuotaSummary(r.resolvedModel()); quotaLine != "" {
+	if effort := r.resolvedEffortForKey(key); effort != "" {
+		rows = append(rows, [2]string{"Effort", effort})
+	}
+	if quotaLine := r.cachedQuotaSummary(modelName); quotaLine != "" {
 		rows = append(rows, [2]string{"Quota", quotaLine})
 	}
 	if r.supportsSteer() {
@@ -981,18 +1003,20 @@ func (r *Router) status(key SessionKey) string {
 	return markdownKeyValue(rows)
 }
 
-func (r *Router) withIdentity(prompt, workdir string) string {
-	return r.identityBrief(workdir) + "\n\n" + prompt
+func (r *Router) withIdentity(prompt, workdir, modelName string) string {
+	return r.identityBrief(workdir, modelName) + "\n\n" + prompt
 }
 
-func (r *Router) identityBrief(workdir string) string {
+func (r *Router) identityBrief(workdir, modelName string) string {
 	name := r.cfg.BotName
 	if name == "" {
 		name = "Nectar"
 	}
 	version := versionLabel(r.cfg.Version)
 	engineName := engineDisplayName(r.engine.Name())
-	modelName := r.resolvedModel()
+	if strings.TrimSpace(modelName) == "" {
+		modelName = r.resolvedModel()
+	}
 	return fmt.Sprintf(`## Nectar runtime
 You are %s, the assistant provided by Nectar %s. Nectar is a self-hosted
 bridge that connects chat platforms to local coding-agent CLIs.
@@ -1055,6 +1079,47 @@ func (r *Router) resolvedModel() string {
 		model = r.engine.Name()
 	}
 	return model
+}
+
+func (r *Router) resolvedModelForSession(session Session) string {
+	if model := strings.TrimSpace(session.Model); model != "" {
+		return model
+	}
+	return r.resolvedModel()
+}
+
+func (r *Router) resolvedModelForKey(key SessionKey) string {
+	if session, ok := r.sessions.Active(key); ok {
+		return r.resolvedModelForSession(session)
+	}
+	return r.resolvedModel()
+}
+
+func (r *Router) defaultEffort() string {
+	return strings.TrimSpace(r.cfg.EngineOptions.Effort)
+}
+
+func (r *Router) resolvedEffortForSession(session Session) string {
+	if effort := strings.TrimSpace(session.Effort); effort != "" {
+		return effort
+	}
+	return r.defaultEffort()
+}
+
+func (r *Router) resolvedEffortForKey(key SessionKey) string {
+	if session, ok := r.sessions.Active(key); ok {
+		return r.resolvedEffortForSession(session)
+	}
+	return r.defaultEffort()
+}
+
+func (r *Router) contextWindowForSession(session Session) int {
+	if model := strings.TrimSpace(session.Model); model != "" {
+		if resolver, ok := r.engine.(engine.ContextWindowResolver); ok {
+			return resolver.ResolveContextWindow(model)
+		}
+	}
+	return r.cfg.ContextWindow
 }
 
 func (r *Router) reply(msg platform.Message, text string) error {
@@ -1353,6 +1418,8 @@ func helpCardBody(engineName string) string {
 		"- `/archive [id]` — Archive a session\n" +
 		"- `/unarchive <id|name>` — Restore an archived session\n" +
 		"- `/status` — Show engine, model, and session\n" +
+		"- `/model [name|#|reset]` — Inspect or switch the session model (alias: `/models`)\n" +
+		"- `/effort [level|reset]` — Inspect or switch reasoning effort (alias: `/thinking`)\n" +
 		"- `/usage` — Show account quota usage (alias: `/quota`)\n" +
 		"- `/about` — Show what Nectar is and what it is running on\n" +
 		"- `/stop` — Stop the current task\n" +
@@ -1376,6 +1443,8 @@ func helpText(engineName string) string {
 /archive ID|NAME Archive a session
 /unarchive ID|NAME Restore an archived session
 /status          Show engine, model, and session
+/model [ARG]     Show or switch the session model (/models)
+/effort [ARG]    Show or switch reasoning effort (/thinking)
 /usage, /quota   Show account quota usage
 /about, /whoami  Show what Nectar is and what it is running on
 /stop            Stop the current task

@@ -21,8 +21,9 @@ import (
 type RPCAdapter struct {
 	cfg Config
 
-	mu   sync.Mutex
-	runs map[string]*rpcRun
+	mu     sync.Mutex
+	runs   map[string]*rpcRun
+	models modelCache
 }
 
 type rpcRun struct {
@@ -50,7 +51,11 @@ func NewRPCAdapter(cfg Config) *RPCAdapter {
 	if cfg.MaxOutputBytes <= 0 {
 		cfg.MaxOutputBytes = defaultMaxOutputBytes
 	}
-	return &RPCAdapter{cfg: cfg, runs: make(map[string]*rpcRun)}
+	return &RPCAdapter{
+		cfg:    cfg,
+		runs:   make(map[string]*rpcRun),
+		models: newModelCache(),
+	}
 }
 
 func (a *RPCAdapter) Name() string { return "pi" }
@@ -192,17 +197,20 @@ func (a *RPCAdapter) run(parent context.Context, sessionID, prompt string, opts 
 }
 
 func (a *RPCAdapter) buildRPCArgs(sessionID string, opts engine.EngineOptions) []string {
+	provider := strings.TrimSpace(a.cfg.Provider)
+	model := firstNonEmpty(opts.Model, a.cfg.Model)
+	thinking := firstNonEmpty(opts.Effort, a.cfg.Thinking)
 	args := []string{"--mode", "rpc"}
 	if a.cfg.TrustWorkspace {
 		args = append(args, "--approve")
 	}
-	if provider := strings.TrimSpace(a.cfg.Provider); provider != "" {
+	if provider != "" && !strings.Contains(model, "/") {
 		args = append(args, "--provider", provider)
 	}
-	if model := firstNonEmpty(opts.Model, a.cfg.Model); model != "" {
+	if model != "" {
 		args = append(args, "--model", model)
 	}
-	if thinking := strings.TrimSpace(a.cfg.Thinking); thinking != "" {
+	if thinking != "" {
 		args = append(args, "--thinking", thinking)
 	}
 	if sessionID != "" {

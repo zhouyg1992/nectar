@@ -100,6 +100,7 @@ type ClaudeConfig struct {
 	Backend          string `toml:"backend"`
 	Model            string `toml:"model"`
 	FallbackModel    string `toml:"fallback_model"`
+	Effort           string `toml:"effort"`
 	PermissionMode   string `toml:"permission_mode"`
 	WorkingDir       string `toml:"working_dir"`
 	Timeout          string `toml:"timeout"`
@@ -634,10 +635,10 @@ func normalize(cfg *Config) error {
 		return fmt.Errorf("unsupported antigravity.mode %q (supported: auto, plan, accept-edits)", mode)
 	}
 	switch effort := strings.ToLower(strings.TrimSpace(cfg.Antigravity.Effort)); effort {
-	case "", "low", "medium", "high", "xhigh", "max":
+	case "", "none", "low", "medium", "high", "xhigh", "max":
 		cfg.Antigravity.Effort = effort
 	default:
-		return fmt.Errorf("unsupported antigravity.effort %q (supported: low, medium, high, xhigh, max)", effort)
+		return fmt.Errorf("unsupported antigravity.effort %q (supported: none, low, medium, high, xhigh, max)", effort)
 	}
 	switch sandbox := strings.TrimSpace(cfg.Cursor.Sandbox); sandbox {
 	case "", "enabled", "disabled":
@@ -661,6 +662,12 @@ func normalize(cfg *Config) error {
 	}
 	if cfg.Claude.MaxTurns < 0 {
 		return errors.New("claude.max_turns must not be negative")
+	}
+	switch effort := strings.ToLower(strings.TrimSpace(cfg.Claude.Effort)); effort {
+	case "", "low", "medium", "high", "xhigh", "max":
+		cfg.Claude.Effort = effort
+	default:
+		return fmt.Errorf("unsupported claude.effort %q (supported: low, medium, high, xhigh, max)", effort)
 	}
 	switch backend := strings.ToLower(strings.TrimSpace(cfg.Pi.Backend)); backend {
 	case "", "rpc":

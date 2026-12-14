@@ -670,3 +670,29 @@ func TestClaudeRejectsInvalidPermissionMode(t *testing.T) {
 		t.Fatal("expected validation error")
 	}
 }
+
+func TestClaudeEffortAndAntigravityNoneEffort(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.toml")
+	if err := os.WriteFile(path, []byte("[claude]\neffort = \"XHIGH\"\n\n[antigravity]\neffort = \"none\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Claude.Effort != "xhigh" {
+		t.Fatalf("claude.effort = %q", cfg.Claude.Effort)
+	}
+	if cfg.Antigravity.Effort != "none" {
+		t.Fatalf("antigravity.effort = %q", cfg.Antigravity.Effort)
+	}
+
+	bad := filepath.Join(dir, "bad.toml")
+	if err := os.WriteFile(bad, []byte("[claude]\neffort = \"ultra\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(bad); err == nil {
+		t.Fatal("expected invalid claude.effort error")
+	}
+}

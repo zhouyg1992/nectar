@@ -69,7 +69,7 @@ backend = "stream-json"
 
 该模式使用 `--input-format stream-json` 保持进程存活，`/steer` 会向同一进程追加用户消息。显式设置 `backend = "print"` 可回退到旧的一次性模式，但不支持插话。
 
-`auto_approve = true` 会映射为 `--dangerously-skip-permissions`，适合无人值守的 bot 场景；关闭时使用 `permission_mode`。
+`auto_approve = true` 会映射为 `--dangerously-skip-permissions`，适合无人值守的 bot 场景；关闭时使用 `permission_mode`。可通过 `[claude].effort`（`low | medium | high | xhigh | max`）或聊天中的 `/effort` 配置思考强度，并通过 `/model` 在 `sonnet`/`opus`/`haiku` 或指定模型 ID 间切换。
 
 ## Antigravity CLI
 

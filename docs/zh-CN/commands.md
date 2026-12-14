@@ -277,6 +277,8 @@ nectar uninstall [--config PATH] [--binary PATH] [--purge-data] [--force-worktre
 | `/archive [id]` | 归档会话；如果归档的是当前会话，下一条消息会新建会话 |
 | `/unarchive <id\|name>` | 恢复已归档会话 |
 | `/status` | 查看当前引擎、模型和会话 |
+| `/model [name\|#\|reset]`、`/models` | 查看可选模型并按会话切换（支持 `search <keyword>` 过滤） |
+| `/effort [level\|reset]`、`/thinking` | 查看或按会话切换思考强度 |
 | `/usage`、`/quota` | 查看账户 5 小时与周额度剩余及重置时间（支持该能力的引擎） |
 | `/about`、`/whoami` | 查看 Nectar 版本、平台、底层引擎和模型 |
 | `/stop` | 中断当前任务 |
@@ -292,7 +294,17 @@ nectar uninstall [--config PATH] [--binary PATH] [--purge-data] [--force-worktre
 
 Nectar 按聊天、话题和引擎维护会话列表。`/new` 会新建一个当前会话，但不会删除旧会话。`/list` 显示最近的会话、短 ID、引擎、上下文占用和最后活动时间。可以用 `/switch <id>`、`/switch #2` 或 `/switch <name>` 切换当前会话；数字快捷方式只统计未归档会话，已归档会话在 `/list all` 中以 `archived:` 前缀显示。`/rename`、`/archive` 和 `/unarchive` 用于管理列表。
 
-群聊里的 `/new`、`/list`、`/switch`、`/current`、`/rename`、`/archive`、`/unarchive`、`/status`、`/usage`、`/quota`、`/stop` 和插话命令仅限 `bot.admin_users`；单聊保持单人使用行为。
+群聊里的 `/new`、`/list`、`/switch`、`/current`、`/rename`、`/archive`、`/unarchive`、`/status`、`/model`、`/models`、`/effort`、`/thinking`、`/usage`、`/quota`、`/stop` 和插话命令仅限 `bot.admin_users`；单聊保持单人使用行为。
+
+### 模型与思考强度（`/model`、`/effort`）
+
+- `/model`（别名 `/models`）：显示当前会话的模型，并在引擎支持时列出带编号的可选模型（如 Antigravity 的 `agy models` + 自定义模型、Codex 模型目录、Claude 常用别名、OpenCode/Cursor/Pi 模型列表）。
+- `/model <name|#>`：将当前会话切换到指定模型（支持直接填模型 ID/别名，或填列表编号如 `/model 2`）。
+- `/model search <keyword>`：按关键词过滤模型列表并重新编号。
+- `/model reset`（或 `default`）：恢复配置文件/引擎默认模型。
+- `/effort [level|reset]`（别名 `/thinking`）：按会话调整思考强度（支持 Antigravity、Codex、Claude Code、Pi；OpenCode 可直接在 `/model provider/model#variant` 中指定，Cursor 可通过 `/model` 选择对应强度变体）。
+
+切换仅作用于当前会话（`/new` 新建的会话恢复默认，`/switch` 会还原原会话设置），持久化在 `sessions.json` 中；若当前任务正在运行，则从下一轮开始生效。
 
 插话只对显式命令生效，普通消息在任务运行中仍然进入队列。Codex、Claude Code、Pi 和 OpenCode 默认使用支持插话的 transport；只有显式把 Codex 切回 `exec`、Claude 切回 `print`、Pi 切回 `json`，或在没有 `server_url` 时把 OpenCode 设为 `standalone = true`，才会失去插话能力。Cursor 等暂不支持的引擎会直接提示，不会静默改为排队。
 

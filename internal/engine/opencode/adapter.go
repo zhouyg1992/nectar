@@ -36,6 +36,12 @@ type Adapter struct {
 
 	mu      sync.Mutex
 	running map[string]context.CancelFunc
+
+	modelsMu        sync.Mutex
+	modelsCache     []engine.ModelInfo
+	modelsFetchedAt time.Time
+	modelsTTL       time.Duration
+	modelsTimeout   time.Duration
 }
 
 func NewAdapter(cfg Config) *Adapter {
@@ -45,7 +51,12 @@ func NewAdapter(cfg Config) *Adapter {
 	if cfg.MaxOutputBytes <= 0 {
 		cfg.MaxOutputBytes = defaultMaxOutputBytes
 	}
-	return &Adapter{cfg: cfg, running: make(map[string]context.CancelFunc)}
+	return &Adapter{
+		cfg:           cfg,
+		running:       make(map[string]context.CancelFunc),
+		modelsTTL:     defaultModelsTTL,
+		modelsTimeout: defaultModelsTimeout,
+	}
 }
 
 func (a *Adapter) Name() string { return "opencode" }

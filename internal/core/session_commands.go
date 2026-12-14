@@ -54,7 +54,7 @@ func (r *Router) handleSessionCommand(key SessionKey, msg platform.Message, text
 			r.sendCommandResult(msg, platform.CardError, "⚠️ Switch Failed", err.Error())
 			return true
 		}
-		r.sendCommandResult(msg, platform.CardInfo, "🌿 Session Switched", sessionDetailText(session, r.engine.Name(), r.resolvedModel()))
+		r.sendCommandResult(msg, platform.CardInfo, "🌿 Session Switched", sessionDetailText(session, r.engine.Name(), r.resolvedModelForSession(session), r.resolvedEffortForSession(session)))
 		return true
 	}
 
@@ -64,7 +64,7 @@ func (r *Router) handleSessionCommand(key SessionKey, msg platform.Message, text
 			r.sendCommandResult(msg, platform.CardInfo, "🌿 Current Session", "No active session. Send a message or /new.")
 			return true
 		}
-		r.sendCommandResult(msg, platform.CardInfo, "🌿 Current Session", sessionDetailText(session, r.engine.Name(), r.resolvedModel()))
+		r.sendCommandResult(msg, platform.CardInfo, "🌿 Current Session", sessionDetailText(session, r.engine.Name(), r.resolvedModelForSession(session), r.resolvedEffortForSession(session)))
 		return true
 	}
 
@@ -120,7 +120,7 @@ func (r *Router) handleSessionCommand(key SessionKey, msg platform.Message, text
 			r.sendCommandResult(msg, platform.CardError, "⚠️ Restore Failed", err.Error())
 			return true
 		}
-		r.sendCommandResult(msg, platform.CardInfo, "📤 Session Restored", sessionDetailText(session, r.engine.Name(), r.resolvedModel()))
+		r.sendCommandResult(msg, platform.CardInfo, "📤 Session Restored", sessionDetailText(session, r.engine.Name(), r.resolvedModelForSession(session), r.resolvedEffortForSession(session)))
 		return true
 	}
 
@@ -302,7 +302,7 @@ func sessionCreatedText(session Session) string {
 		session.DisplayName(), session.ID)
 }
 
-func sessionDetailText(session Session, engineName, model string) string {
+func sessionDetailText(session Session, engineName, model, effort string) string {
 	engineSession := session.EngineSessionID
 	if engineSession == "" {
 		engineSession = "not started"
@@ -313,12 +313,17 @@ func sessionDetailText(session Session, engineName, model string) string {
 		{"Status", session.Status},
 		{"Engine", engineName},
 		{"Model", model},
-		{"Session", engineSession},
-		{"Context", sessionContext(session)},
-		{"Messages", strconv.Itoa(session.MessageCount)},
-		{"Created", formatSessionTime(session.CreatedAt)},
-		{"Last used", formatSessionTime(session.LastUsedAt)},
 	}
+	if strings.TrimSpace(effort) != "" {
+		rows = append(rows, [2]string{"Effort", effort})
+	}
+	rows = append(rows,
+		[2]string{"Session", engineSession},
+		[2]string{"Context", sessionContext(session)},
+		[2]string{"Messages", strconv.Itoa(session.MessageCount)},
+		[2]string{"Created", formatSessionTime(session.CreatedAt)},
+		[2]string{"Last used", formatSessionTime(session.LastUsedAt)},
+	)
 	return markdownKeyValue(rows)
 }
 

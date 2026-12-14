@@ -69,6 +69,8 @@ type Session struct {
 	BotID           string
 	AgentID         string
 	EngineSessionID string
+	Model           string
+	Effort          string
 	Status          string
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
@@ -111,6 +113,8 @@ type persistedSession struct {
 	AgentID         string          `json:"agent_id"`
 	BotID           string          `json:"bot_id,omitempty"`
 	EngineSessionID string          `json:"engine_session_id,omitempty"`
+	Model           string          `json:"model,omitempty"`
+	Effort          string          `json:"effort,omitempty"`
 	Status          string          `json:"status,omitempty"`
 	CreatedAt       time.Time       `json:"created_at,omitempty"`
 	UpdatedAt       time.Time       `json:"updated_at,omitempty"`
@@ -227,6 +231,8 @@ func NewPersistentSessionStore(path string, defaultBotID ...string) (*SessionSto
 			BotID:           item.BotID,
 			AgentID:         item.AgentID,
 			EngineSessionID: item.EngineSessionID,
+			Model:           strings.TrimSpace(item.Model),
+			Effort:          strings.TrimSpace(item.Effort),
 			Status:          status,
 			CreatedAt:       created,
 			UpdatedAt:       updated,
@@ -544,6 +550,32 @@ func (s *SessionStore) SetEngineSession(id, engineSessionID string) error {
 	return s.persistLocked()
 }
 
+// SetModel updates the session-scoped model override (empty clears it).
+func (s *SessionStore) SetModel(id, model string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session := s.sessions[id]
+	if session == nil {
+		return fmt.Errorf("session %q not found", id)
+	}
+	session.Model = strings.TrimSpace(model)
+	session.UpdatedAt = time.Now().UTC()
+	return s.persistLocked()
+}
+
+// SetEffort updates the session-scoped reasoning effort override (empty clears it).
+func (s *SessionStore) SetEffort(id, effort string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session := s.sessions[id]
+	if session == nil {
+		return fmt.Errorf("session %q not found", id)
+	}
+	session.Effort = strings.TrimSpace(effort)
+	session.UpdatedAt = time.Now().UTC()
+	return s.persistLocked()
+}
+
 func (s *SessionStore) MarkStale(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -739,6 +771,8 @@ func (s *SessionStore) persistLocked() error {
 			AgentID:         session.AgentID,
 			BotID:           session.BotID,
 			EngineSessionID: session.EngineSessionID,
+			Model:           session.Model,
+			Effort:          session.Effort,
 			Status:          session.Status,
 			CreatedAt:       session.CreatedAt,
 			UpdatedAt:       session.UpdatedAt,
